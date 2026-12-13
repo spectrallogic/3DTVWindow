@@ -1,6 +1,7 @@
 import { OneEuroFilter3 } from "../math/oneEuro";
 import { cameraEyeToTv, estimateEyesInCamera, type ImagePoint } from "../math/eyePose";
 import { mountOffsetCm, screenFromDiagonal } from "../math/tvGeometry";
+import { publicUrl } from "../shared/publicUrl";
 import type { PoseCm, Settings } from "../shared/types";
 
 const RIGHT_IRIS = [468, 469, 470, 471, 472];
@@ -80,9 +81,9 @@ export class EyeTracker {
 
   private async createLandmarker(): Promise<NonNullable<EyeTracker["landmarker"]>> {
     const vision = await import("@mediapipe/tasks-vision");
-    const fileset = await vision.FilesetResolver.forVisionTasks("/mediapipe/wasm");
+    const fileset = await vision.FilesetResolver.forVisionTasks(publicUrl("mediapipe/wasm"));
     const options = {
-      baseOptions: { modelAssetPath: "/models/face_landmarker.task" },
+      baseOptions: { modelAssetPath: publicUrl("models/face_landmarker.task") },
       runningMode: "VIDEO" as const,
       numFaces: 1,
       minFaceDetectionConfidence: 0.5,
@@ -150,6 +151,7 @@ export class EyeTracker {
     const tv = cameraEyeToTv(cameraEye, { x: mount.x / 100, y: mount.y / 100, z: mount.z / 100 });
     this.lastRaw = tv;
     const centered = { x: tv.x - this.bias.x, y: tv.y - this.bias.y, z: tv.z };
+    if (this.settings.mirrorX === false) centered.x = -centered.x;
     const filtered = this.filter.filter(centered, timestampSec);
     return {
       x: roundCm(filtered.x * 100),

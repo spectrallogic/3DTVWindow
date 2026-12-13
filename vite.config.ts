@@ -38,7 +38,8 @@ function windowServer(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: process.env.VITE_BASE_PATH || (command === "build" ? "./" : "/"),
   plugins: [windowServer()],
   server: {
     host: "0.0.0.0",
@@ -58,4 +59,4 @@ export default defineConfig({
     target: "es2022",
     sourcemap: false,
   },
-});
+}));

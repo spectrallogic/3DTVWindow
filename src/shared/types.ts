@@ -22,6 +22,8 @@ export interface Settings {
   cameraFovDeg: number;
   /** When true, mouse and WASD drive the view even if a phone is connected. */
   mouseMode: boolean;
+  /** Front-camera image is mirrored so screen-right stays the viewer's right. */
+  mirrorX: boolean;
 }
 
 export interface PoseCm {
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ipdMm: 63,
   cameraFovDeg: 70,
   mouseMode: false,
+  mirrorX: true,
 };
 
 export const ENVIRONMENT_LABELS: Record<EnvironmentId, string> = {

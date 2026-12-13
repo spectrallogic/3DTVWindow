@@ -54,6 +54,7 @@ export class VirtualWindow {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    // Phone GPUs mirroring to a 4K TV stay smoother when the buffer is not full device pixels.
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setClearColor(0x071018, 1);
     this.host.appendChild(this.renderer.domElement);
@@ -92,6 +93,12 @@ export class VirtualWindow {
 
   setLockedEye(eye: Vec3 | null): void {
     this.lockedEye = eye ? { ...eye } : null;
+  }
+
+  recenterPreview(): void {
+    this.mouseTarget.x = 0;
+    this.mouseTarget.y = -0.08;
+    this.mouseTarget.z = 1.55;
   }
 
   async showDemoGarden(): Promise<void> {
@@ -164,6 +171,10 @@ export class VirtualWindow {
 
   private bindInput(): void {
     const canvas = this.renderer.domElement;
+    canvas.addEventListener("pointerdown", (event) => {
+      if (!this.mouseDriving() || event.pointerType !== "touch") return;
+      canvas.setPointerCapture(event.pointerId);
+    });
     canvas.addEventListener("pointermove", (event) => {
       if (!this.mouseDriving()) return;
       const rect = canvas.getBoundingClientRect();

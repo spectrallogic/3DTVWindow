@@ -1,10 +1,31 @@
 # 3DTVWindow
 
-A local virtual window for a big TV. A phone at the bottom of the screen tracks your eyes and streams them over the home Wi-Fi. The TV renders an off-axis 3D view, so hills, a fireplace, or a Gaussian splat stay glued to the glass while the world behind it shifts like a real opening.
+A virtual window for a big TV. The view is an off-axis 3D frustum, so hills, a fireplace, or a Gaussian splat stay glued to the glass while the world behind it shifts like a real opening.
 
 It is aimed at an **85-inch 16:9** set (about **188 × 106 cm**). The diagonal is a setting, so other sizes work too.
 
-## Run it
+## Mirror from a phone (no laptop)
+
+Open the GitHub Pages site on the phone:
+
+**https://spectrallogic.github.io/3DTVWindow/**
+
+That address is already HTTPS, so the camera works with no certificate warning and no local server.
+
+1. Prop the phone **landscape** at the **bottom-center** of the TV, front camera facing you.
+2. Mirror the phone to the Roku TV (AirPlay, Miracast, or the Roku screen cast).
+3. Tap **Start Virtual Window**. That gesture asks for the camera, fullscreen, and a screen wake lock so the phone does not dim.
+4. After a few seconds the controls hide. The TV shows only the window. Tap the picture to bring the bar back.
+
+The bar switches Grassy Hills, Cozy Fireplace, and the Spark splat garden, loads a `.ply`, `.spz`, `.splat`, or `.ksplat`, flips mirror-X, and sets parallax, TV size, and camera mount. If you deny the camera, drag on the picture (or use the mouse and WASD) to preview the parallax.
+
+The same page is the local default at `/`. These also select a mode without a server rewrite:
+
+- `?mode=mirror` or `#mirror`
+- `?mode=tv` or `#tv`
+- `?mode=phone` or `#phone`
+
+## Two devices on the same Wi-Fi
 
 You need Node 20 or newer on the computer that will drive the TV. The phone and that computer must be on the same Wi-Fi. Guest networks often block devices from seeing each other.
 
@@ -90,7 +111,9 @@ npm run build
 npm run serve
 ```
 
-`serve` hosts the built files with the same HTTPS port and WebSocket relay.
+`serve` hosts the built files with the same HTTPS port and WebSocket relay. `/tv` and `/phone` redirect to `?mode=tv` and `?mode=phone`, because the production assets are relative and GitHub Pages serves the site from `/3DTVWindow/`.
+
+Pushing `main` runs `.github/workflows/pages.yml`, which builds with `VITE_BASE_PATH=./` and deploys `dist/` to GitHub Pages.
 
 ## Tests
 
@@ -99,7 +122,7 @@ npm test
 npm run build
 ```
 
-`npm test` checks the off-axis corners, parallax direction, the One Euro filter, and the IPD depth estimate. `scripts/verify.mjs` loads `/tv` and `/phone` in headless Chrome, including two eye positions for the hills and the fireplace.
+`npm test` checks the off-axis corners, parallax direction, the One Euro filter, the IPD depth estimate, and mode routing. `scripts/verify-static.mjs` serves `dist/` under `/3DTVWindow/` and checks Mirror Mode for console errors, missing files, and parallax. `scripts/verify.mjs` does the same for the local HTTPS `/tv` and `/phone` pages.
 
 ## Troubleshooting
 

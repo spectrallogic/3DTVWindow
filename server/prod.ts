@@ -28,8 +28,15 @@ server.listen(port, "0.0.0.0", () => printBanner(port));
 function serveStatic(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? "/", "https://localhost");
   let pathname = decodeURIComponent(url.pathname);
+  const bare = pathname.replace(/\/+$/, "") || "/";
+  if (bare === "/tv" || bare === "/phone") {
+    res.statusCode = 302;
+    res.setHeader("Location", `/?mode=${bare.slice(1)}`);
+    res.end();
+    return;
+  }
   if (pathname.endsWith("/")) pathname = pathname.slice(0, -1);
-  if (pathname === "" || pathname === "/tv" || pathname === "/phone") pathname = "/index.html";
+  if (pathname === "") pathname = "/index.html";
 
   const filePath = path.normalize(path.join(dist, pathname));
   if (!filePath.startsWith(dist)) {

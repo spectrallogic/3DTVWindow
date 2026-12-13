@@ -195,6 +195,7 @@ function sanitizeSettings(settings: Settings): Settings {
     mount: settings.mount === "top-center" ? "top-center" : "bottom-center",
     showFrame: Boolean(settings.showFrame),
     mouseMode: Boolean(settings.mouseMode),
+    mirrorX: settings.mirrorX !== false,
   };
 }
 

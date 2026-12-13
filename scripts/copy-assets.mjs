@@ -26,8 +26,12 @@ if (!existsSync(modelDest)) {
     await pipeline(response.body, createWriteStream(modelDest));
     console.log("Saved MediaPipe face landmarker model.");
   } catch (error) {
-    console.warn(
-      `Could not download the face landmarker model. The phone page will explain how to retry. ${error instanceof Error ? error.message : ""}`,
-    );
+    const message = error instanceof Error ? error.message : "download failed";
+    console.warn(`Could not download the face landmarker model. ${message}`);
   }
+}
+
+if (process.env.CI === "true" && !existsSync(modelDest)) {
+  console.error("The face landmarker model is required for the GitHub Pages build.");
+  process.exit(1);
 }

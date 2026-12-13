@@ -1,6 +1,8 @@
 import QRCode from "qrcode";
 import { RoomSocket } from "../net/socket";
 import type { ServerInfo, ServerToClient } from "../shared/protocol";
+import { publicUrl } from "../shared/publicUrl";
+import { modeUrl } from "../shared/routes";
 import { DEFAULT_SETTINGS, ENVIRONMENT_LABELS, type Settings } from "../shared/types";
 import { VirtualWindow } from "./virtualWindow";
 
@@ -159,9 +161,9 @@ export function startTv(root: HTMLElement): void {
 }
 
 async function loadPairing(qr: HTMLImageElement, link: HTMLAnchorElement): Promise<void> {
-  let target = `${location.origin}/phone`;
+  let target = modeUrl("phone");
   try {
-    const response = await fetch("/api/info");
+    const response = await fetch(publicUrl("api/info"));
     if (response.ok) {
       const info = (await response.json()) as ServerInfo;
       const host = location.hostname;
@@ -188,6 +190,7 @@ declare global {
   interface Window {
     __3dtv?: {
       ready: boolean;
+      mode?: "mirror" | "tv" | "phone";
       setEye: (x: number, y: number, z: number) => void;
       setEnvironment: (id: Settings["environment"]) => void;
       setOverlay: (show: boolean) => void;
