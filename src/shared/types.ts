@@ -1,6 +1,8 @@
 export type EnvironmentId = "hills" | "fireplace" | "splat";
 
 export type MountPosition = "bottom-center" | "top-center";
+export type CameraRotation = "auto" | 0 | 90 | 180 | 270;
+export type ZoomSetting = "auto" | 1 | 1.5 | 2 | 3;
 
 /** Shared display and tracker settings. Lengths that cross the wire are centimeters. */
 export interface Settings {
@@ -24,6 +26,12 @@ export interface Settings {
   mouseMode: boolean;
   /** Front-camera image is mirrored so screen-right stays the viewer's right. */
   mirrorX: boolean;
+  /** 0 is quick, 1 is silky. Drives the One Euro filter and the display glide. */
+  smoothness: number;
+  /** Extra clockwise rotation applied to the camera frame before face detection. */
+  cameraRotation: CameraRotation;
+  /** Digital / hardware zoom used to keep a distant face large enough to track. */
+  zoom: ZoomSetting;
 }
 
 export interface PoseCm {
@@ -45,12 +53,15 @@ export const DEFAULT_SETTINGS: Settings = {
   mount: "bottom-center",
   cameraOffsetYcm: 0,
   showFrame: true,
-  minCutoff: 1,
-  beta: 0.45,
+  minCutoff: 0.52,
+  beta: 0.03,
   ipdMm: 63,
   cameraFovDeg: 70,
   mouseMode: false,
   mirrorX: true,
+  smoothness: 0.9,
+  cameraRotation: "auto",
+  zoom: "auto",
 };
 
 export const ENVIRONMENT_LABELS: Record<EnvironmentId, string> = {

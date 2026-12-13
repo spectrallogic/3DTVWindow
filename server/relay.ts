@@ -196,7 +196,20 @@ function sanitizeSettings(settings: Settings): Settings {
     showFrame: Boolean(settings.showFrame),
     mouseMode: Boolean(settings.mouseMode),
     mirrorX: settings.mirrorX !== false,
+    smoothness: clamp(settings.smoothness ?? 0.9, 0, 1),
+    cameraRotation: sanitizeRotation(settings.cameraRotation),
+    zoom: sanitizeZoom(settings.zoom),
   };
+}
+
+function sanitizeRotation(value: Settings["cameraRotation"]): Settings["cameraRotation"] {
+  if (value === 0 || value === 90 || value === 180 || value === 270 || value === "auto") return value;
+  return "auto";
+}
+
+function sanitizeZoom(value: Settings["zoom"]): Settings["zoom"] {
+  if (value === 1 || value === 1.5 || value === 2 || value === 3 || value === "auto") return value;
+  return "auto";
 }
 
 function clamp(value: number, min: number, max: number): number {

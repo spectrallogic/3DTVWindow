@@ -17,7 +17,7 @@ That address is already HTTPS, so the camera works with no certificate warning a
 3. Tap **Start Virtual Window**. That gesture asks for the camera, fullscreen, and a screen wake lock so the phone does not dim.
 4. After a few seconds the controls hide. The TV shows only the window. Tap the picture to bring the bar back.
 
-The bar switches Grassy Hills, Cozy Fireplace, and the Spark splat garden, loads a `.ply`, `.spz`, `.splat`, or `.ksplat`, flips mirror-X, and sets parallax, TV size, and camera mount. If you deny the camera, drag on the picture (or use the mouse and WASD) to preview the parallax.
+The bar switches Grassy Hills, Cozy Fireplace, and the Spark splat garden, loads a `.ply`, `.spz`, `.splat`, or `.ksplat`, flips mirror-X, rotates the camera if the feed is sideways, and sets smoothness, range zoom, parallax, TV size, and camera mount. Start also tries to lock the phone to landscape so the mirror fills the 16:9 TV. From the couch, Auto range zooms in on a small face, and the bar shows lock plus distance while it is open. If you deny the camera, drag on the picture (or use the mouse and WASD) to preview the parallax.
 
 The same page is the local default at `/`. These also select a mode without a server rewrite:
 

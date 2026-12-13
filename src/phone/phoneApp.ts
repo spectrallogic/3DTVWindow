@@ -51,10 +51,10 @@ export function startPhone(root: HTMLElement): void {
           <input id="trim" type="range" min="-40" max="40" step="1" value="0" />
         </label>
         <label>Smoothing <output id="smooth-out">1.0</output>
-          <input id="smooth" type="range" min="0.2" max="4" step="0.05" value="1" />
+          <input id="smooth" type="range" min="0.2" max="4" step="0.05" value="0.52" />
         </label>
         <label>Responsiveness <output id="beta-out">0.45</output>
-          <input id="beta" type="range" min="0" max="4" step="0.05" value="0.45" />
+          <input id="beta" type="range" min="0" max="4" step="0.05" value="0.03" />
         </label>
         <label>Camera FOV <output id="fov-out">70°</output>
           <input id="fov" type="range" min="45" max="100" step="1" value="70" />

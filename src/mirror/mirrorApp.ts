@@ -1,6 +1,7 @@
+import { filterParamsFromSmoothness } from "../math/tracking";
 import { EyeTracker } from "../phone/tracker";
 import { modeUrl } from "../shared/routes";
-import { DEFAULT_SETTINGS, type EnvironmentId, type Settings } from "../shared/types";
+import { DEFAULT_SETTINGS, type CameraRotation, type EnvironmentId, type Settings, type ZoomSetting } from "../shared/types";
 import { VirtualWindow } from "../tv/virtualWindow";
 
 const HIDE_MS = 3000;
@@ -31,6 +32,29 @@ export function startMirror(root: HTMLElement): void {
         <button type="button" id="mirror-x" aria-pressed="true">Mirror X</button>
         <button type="button" id="recenter">Recenter</button>
       </div>
+      <div class="mirror-row">
+        <label>Camera rotate
+          <select id="camera-rotation">
+            <option value="auto">Auto</option>
+            <option value="0">0°</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°</option>
+          </select>
+        </label>
+        <label>Range
+          <select id="zoom">
+            <option value="auto">Auto</option>
+            <option value="1">1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+          </select>
+        </label>
+      </div>
+      <label>Smoothness <output id="smooth-out">90%</output>
+        <input id="smoothness" type="range" min="0" max="1" step="0.01" value="0.9" />
+      </label>
       <label>Parallax <output id="parallax-out">100%</output>
         <input id="parallax" type="range" min="0" max="2" step="0.05" value="1" />
       </label>
@@ -94,9 +118,11 @@ export function startMirror(root: HTMLElement): void {
     view.setPhoneConnected(true);
   };
   tracker.onStats = (stats) => {
+    const distance = stats.distanceCm == null ? "— cm" : `${Math.round(stats.distanceCm)} cm`;
+    const zoomLabel = stats.zoom === 1 ? "1×" : `${stats.zoom}×`;
     status.textContent = stats.tracking
-      ? `${stats.message} · ${stats.fps} fps`
-      : `${stats.message}. Drag to preview if the camera is off.`;
+      ? `Locked · ${distance} · ${zoomLabel} · ${stats.fps} fps`
+      : `${stats.message} · ${distance} · ${zoomLabel}`;
   };
 
   const api = {
@@ -126,6 +152,7 @@ export function startMirror(root: HTMLElement): void {
     },
   };
   window.__3dtv = api;
+  requestAnimationFrame(() => view.resizeNow());
 
   root.querySelector("#start-window")?.addEventListener("click", () => {
     void begin();
@@ -136,7 +163,22 @@ export function startMirror(root: HTMLElement): void {
       showChrome();
     });
   });
-  root.querySelector("#mirror-x")?.addEventListener("click", () => publish({ mirrorX: settings.mirrorX === false }));
+  root.querySelector("#mirror-x")?.addEventListener("click", () => {
+    publish({ mirrorX: settings.mirrorX === false });
+    showChrome();
+  });
+  root.querySelector<HTMLSelectElement>("#camera-rotation")?.addEventListener("change", (event) => {
+    publish({ cameraRotation: parseRotation((event.target as HTMLSelectElement).value) });
+    showChrome();
+  });
+  root.querySelector<HTMLSelectElement>("#zoom")?.addEventListener("change", (event) => {
+    publish({ zoom: parseZoom((event.target as HTMLSelectElement).value) });
+    showChrome();
+  });
+  bindRange("#smoothness", (value) => {
+    const tuned = filterParamsFromSmoothness(value);
+    publish({ smoothness: value, minCutoff: tuned.minCutoff, beta: tuned.beta });
+  });
   root.querySelector("#recenter")?.addEventListener("click", () => {
     tracker.recenter();
     view.recenterPreview();
@@ -197,6 +239,13 @@ export function startMirror(root: HTMLElement): void {
     startLayer!.classList.add("is-hidden");
     showChrome();
     await requestFullscreen();
+    try {
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (mode: string) => Promise<void> };
+      await orientation?.lock?.("landscape");
+    } catch {
+      // iOS and some Android browsers only allow this from a fullscreen page, or not at all.
+    }
+    window.setTimeout(() => view.resizeNow(), 250);
     await requestWakeLock();
     try {
       await tracker.start(video!);
@@ -219,13 +268,21 @@ export function startMirror(root: HTMLElement): void {
     const sizeOut = root.querySelector("#size-out");
     if (parallaxOut) parallaxOut.textContent = `${Math.round(settings.parallax * 100)}%`;
     if (sizeOut) sizeOut.textContent = `${Math.round(settings.tvDiagonalInches)}"`;
+    const smoothOut = root.querySelector("#smooth-out");
+    if (smoothOut) smoothOut.textContent = `${Math.round((settings.smoothness ?? 0.9) * 100)}%`;
     const parallax = root.querySelector<HTMLInputElement>("#parallax");
     const size = root.querySelector<HTMLInputElement>("#size");
     const mount = root.querySelector<HTMLSelectElement>("#mount");
     const mirror = root.querySelector<HTMLButtonElement>("#mirror-x");
+    const rotation = root.querySelector<HTMLSelectElement>("#camera-rotation");
+    const zoom = root.querySelector<HTMLSelectElement>("#zoom");
+    const smoothness = root.querySelector<HTMLInputElement>("#smoothness");
     if (parallax && document.activeElement !== parallax) parallax.value = String(settings.parallax);
     if (size && document.activeElement !== size) size.value = String(settings.tvDiagonalInches);
     if (mount) mount.value = settings.mount;
+    if (rotation && document.activeElement !== rotation) rotation.value = String(settings.cameraRotation);
+    if (zoom && document.activeElement !== zoom) zoom.value = String(settings.zoom);
+    if (smoothness && document.activeElement !== smoothness) smoothness.value = String(settings.smoothness ?? 0.9);
     if (mirror) {
       const on = settings.mirrorX !== false;
       mirror.setAttribute("aria-pressed", on ? "true" : "false");
@@ -265,6 +322,16 @@ async function requestWakeLock(): Promise<void> {
   } catch {
     // Wake Lock is optional. Mirroring still works if the phone stays awake on its own.
   }
+}
+
+function parseRotation(value: string): CameraRotation {
+  if (value === "0" || value === "90" || value === "180" || value === "270") return Number(value) as CameraRotation;
+  return "auto";
+}
+
+function parseZoom(value: string): ZoomSetting {
+  if (value === "1" || value === "1.5" || value === "2" || value === "3") return Number(value) as ZoomSetting;
+  return "auto";
 }
 
 function cameraMessage(error: Error): string {
