@@ -1,0 +1,39 @@
+{
+  "name": "3dtvwindow",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Head-tracked virtual window for an 85-inch TV and a phone on the same Wi-Fi.",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "build": "tsc --noEmit && vite build",
+    "serve": "tsx server/prod.ts",
+    "test": "vitest run",
+    "verify": "node scripts/verify.mjs",
+    "assets": "node scripts/copy-assets.mjs",
+    "predev": "node scripts/copy-assets.mjs",
+    "prebuild": "node scripts/copy-assets.mjs",
+    "prestart": "node scripts/copy-assets.mjs",
+    "preserv": "node scripts/copy-assets.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.32",
+    "@sparkjsdev/spark": "^2.4.0",
+    "qrcode": "^1.5.4",
+    "selfsigned": "^2.4.1",
+    "three": "^0.180.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.3",
+    "@types/qrcode": "^1.5.6",
+    "@types/three": "^0.180.0",
+    "@types/ws": "^8.18.1",
+    "puppeteer-core": "^24.15.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.7",
+    "vitest": "^3.2.4"
+  }
+}
