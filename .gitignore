@@ -1,0 +1,9 @@
+node_modules
+dist
+certs
+data
+public/mediapipe
+public/models
+.DS_Store
+*.log
+.vite
