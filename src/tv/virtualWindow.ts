@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { applyOffAxisProjection, type Vec3 } from "../math/offAxis";
+import { dampEye, glideResponse } from "../math/tracking";
 import { screenFromDiagonal } from "../math/tvGeometry";
 import { ENVIRONMENT_LABELS, type EnvironmentId, type PoseCm, type Settings } from "../shared/types";
 import { createFireplace } from "./environments/fireplace";
@@ -29,6 +30,7 @@ export class VirtualWindow {
   private phoneConnected = false;
   private lockedEye: Vec3 | null = null;
   private readonly mouseEye: Vec3 = { x: 0, y: -0.08, z: 1.55 };
+  private displayEye: Vec3 = { x: 0, y: -0.08, z: 1.55 };
   private readonly mouseTarget: Vec3 = { x: 0, y: -0.08, z: 1.55 };
   private readonly keys = new Set<string>();
   private lastTime = 0;
@@ -64,6 +66,8 @@ export class VirtualWindow {
     this.bindInput();
     this.resize();
     window.addEventListener("resize", this.resize);
+    window.addEventListener("orientationchange", this.resize);
+    window.visualViewport?.addEventListener("resize", this.resize);
     void this.useEnvironment(settings.environment);
     this.renderer.setAnimationLoop(this.tick);
   }
@@ -156,6 +160,8 @@ export class VirtualWindow {
     this.running = false;
     this.renderer.setAnimationLoop(null);
     window.removeEventListener("resize", this.resize);
+    window.removeEventListener("orientationchange", this.resize);
+    window.visualViewport?.removeEventListener("resize", this.resize);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     this.environment?.dispose();
@@ -163,10 +169,21 @@ export class VirtualWindow {
     this.renderer.domElement.remove();
   }
 
+  resizeNow(): void {
+    this.resize();
+  }
+
   private readonly resize = (): void => {
-    const width = this.host.clientWidth || window.innerWidth;
-    const height = this.host.clientHeight || window.innerHeight;
-    this.renderer.setSize(width, height, false);
+    const hostW = this.host.clientWidth || window.innerWidth;
+    const hostH = this.host.clientHeight || window.innerHeight;
+    const aspect = 16 / 9;
+    let cssW = hostW;
+    let cssH = hostW / aspect;
+    if (cssH > hostH) {
+      cssH = hostH;
+      cssW = hostH * aspect;
+    }
+    this.renderer.setSize(Math.max(2, Math.round(cssW)), Math.max(2, Math.round(cssH)), true);
   };
 
   private bindInput(): void {
@@ -228,7 +245,7 @@ export class VirtualWindow {
   private mouseDriving(): boolean {
     if (this.lockedEye) return false;
     if (this.settings.mouseMode) return true;
-    return !(this.phoneConnected && this.phoneEye && performance.now() - this.phoneAt < 1500);
+    return !(this.phoneConnected && this.phoneEye && performance.now() - this.phoneAt < 800);
   }
 
   private activeEye(): { eye: Vec3; source: FrameInfo["source"] } {
@@ -243,12 +260,15 @@ export class VirtualWindow {
     this.lastTime = time;
     this.stepMouse(dt);
     const { eye, source } = this.activeEye();
+    const response = source === "phone" ? glideResponse(this.settings.smoothness ?? 0.9) : { lateral: 22, depth: 22 };
+    this.displayEye = dampEye(this.displayEye, eye, dt, response.lateral, response.depth);
+    const viewEye = this.displayEye;
     const screen = screenFromDiagonal(this.settings.tvDiagonalInches);
-    this.camera.position.set(eye.x, eye.y, Math.max(eye.z, 0.35));
+    this.camera.position.set(viewEye.x, viewEye.y, Math.max(viewEye.z, 0.35));
     this.camera.quaternion.identity();
     this.camera.up.set(0, 1, 0);
     this.camera.updateMatrixWorld(true);
-    applyOffAxisProjection(this.camera, eye, screen, {
+    applyOffAxisProjection(this.camera, viewEye, screen, {
       parallax: this.settings.parallax,
       near: 0.05,
       far: 80,
@@ -258,7 +278,7 @@ export class VirtualWindow {
     this.renderer.render(this.scene, this.camera);
     const splat = this.environment as Partial<SplatEnvironment> | null;
     this.onFrame({
-      eye,
+      eye: viewEye,
       source,
       environment: this.settings.environment,
       label: splat?.label ?? ENVIRONMENT_LABELS[this.settings.environment],

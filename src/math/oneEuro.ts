@@ -77,16 +77,16 @@ export class OneEuroFilter3 {
   private readonly y: OneEuroFilter;
   private readonly z: OneEuroFilter;
 
-  constructor(params: Partial<OneEuroParams> = {}) {
+  constructor(params: Partial<OneEuroParams> = {}, depth: Partial<OneEuroParams> = params) {
     this.x = new OneEuroFilter(params);
     this.y = new OneEuroFilter(params);
-    this.z = new OneEuroFilter(params);
+    this.z = new OneEuroFilter(depth);
   }
 
-  setParams(params: Partial<OneEuroParams>): void {
+  setParams(params: Partial<OneEuroParams>, depth: Partial<OneEuroParams> = params): void {
     this.x.setParams(params);
     this.y.setParams(params);
-    this.z.setParams(params);
+    this.z.setParams(depth);
   }
 
   reset(): void {

@@ -47,10 +47,10 @@ export function estimateEyesInCamera(input: EyeEstimateInput): MetricEye | null 
   const nx = rightIris.x - leftIris.x;
   const ny = (rightIris.y - leftIris.y) * (imageHeight / imageWidth);
   const separation = Math.hypot(nx, ny);
-  if (separation < 0.01 || separation > 0.5) return null;
+  if (separation < 0.0035 || separation > 0.5) return null;
 
   const z = ipd / (separation * 2 * tanHalf);
-  if (z < 0.15 || z > 5) return null;
+  if (z < 0.15 || z > 6) return null;
 
   const midX = (leftIris.x + rightIris.x) / 2;
   const midY = (leftIris.y + rightIris.y) / 2;
